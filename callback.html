@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Authentication Complete</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+        }
+        
+        .container {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            text-align: center;
+            max-width: 500px;
+            width: 90%;
+            color: #333;
+        }
+        
+        .spinner {
+            border: 5px solid rgba(102, 126, 234, 0.3);
+            border-top: 5px solid #667eea;
+            border-radius: 50%;
+            width: 60px;
+            height: 60px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 30px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        h1 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 28px;
+        }
+        
+        p {
+            color: #666;
+            margin-bottom: 25px;
+            line-height: 1.6;
+            font-size: 16px;
+        }
+        
+        .success {
+            color: #2ed573;
+            font-weight: 600;
+            margin: 20px 0;
+        }
+        
+        .error {
+            color: #ff4757;
+            background: #ffeaea;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 20px 0;
+            display: none;
+        }
+        
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            border-radius: 30px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            margin-top: 20px;
+            text-decoration: none;
+            display: inline-block;
+            transition: transform 0.3s ease;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+        }
+        
+        .status {
+            margin: 20px 0;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            border-left: 4px solid #667eea;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="spinner"></div>
+        <h1>Completing Authentication</h1>
+        <p>Please wait while we finalize your login...</p>
+        
+        <div class="status" id="status">
+            <p>Processing authentication token...</p>
+        </div>
+        
+        <div class="error" id="error">
+            <p id="error-message"></p>
+            <a href="/" class="btn">Return to Home</a>
+        </div>
+        
+        <div class="success" id="success" style="display: none;">
+            <p>✅ Authentication successful! Redirecting...</p>
+        </div>
+    </div>
+
+    <script>
+        // Handle OAuth callback
+        const urlParams = new URLSearchParams(window.location.search);
+        const token = urlParams.get('token');
+        const userParam = urlParams.get('user');
+        
+        const statusEl = document.getElementById('status');
+        const errorEl = document.getElementById('error');
+        const successEl = document.getElementById('success');
+        const spinner = document.querySelector('.spinner');
+        
+        function updateStatus(message) {
+            statusEl.innerHTML = `<p>${message}</p>`;
+        }
+        
+        if (token && userParam) {
+            updateStatus('✅ Token received. Storing authentication data...');
+            
+            try {
+                const user = JSON.parse(decodeURIComponent(userParam));
+                
+                // Store in localStorage
+                localStorage.setItem('socToken', token);
+                localStorage.setItem('socUser', JSON.stringify(user));
+                
+                updateStatus('✅ Authentication data stored successfully.');
+                
+                // Show success message
+                setTimeout(() => {
+                    spinner.style.display = 'none';
+                    successEl.style.display = 'block';
+                    statusEl.style.display = 'none';
+                    
+                    updateStatus('Redirecting to main application...');
+                    
+                    // Redirect after 2 seconds
+                    setTimeout(() => {
+                        window.location.href = '/';
+                    }, 2000);
+                }, 1000);
+                
+            } catch (e) {
+                showError('Error parsing user data: ' + e.message);
+            }
+        } else {
+            showError('Authentication failed. Missing token or user data.');
+        }
+        
+        function showError(message) {
+            spinner.style.display = 'none';
+            document.querySelector('h1').textContent = 'Authentication Failed';
+            document.querySelector('p').textContent = 'There was an error during the login process.';
+            statusEl.style.display = 'none';
+            errorEl.style.display = 'block';
+            document.getElementById('error-message').textContent = message;
+        }
+        
+        // Timeout fallback
+        setTimeout(() => {
+            if (!token || !userParam) {
+                showError('Authentication timed out. Please try again.');
+            }
+        }, 10000);
+    </script>
+</body>
+</html>
